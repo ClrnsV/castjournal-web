@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import { catchesApi } from '../../api/catches';
 import type { Catch } from '../../types/catch';
@@ -14,6 +14,7 @@ import { ShareButton } from '../../components/ShareButton';
 export function CatchDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const [item, setItem] = useState<Catch | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,13 +67,28 @@ export function CatchDetail() {
 
   const isOwner = user?.id === item.userId;
 
+  // Go back to wherever the user came from (feed, an angler's profile, search,
+  // notifications, ...). `location.key === 'default'` means this page was the
+  // first entry in the session (direct link / shared link / refresh), so there
+  // is nothing to go back to and we fall back to a sensible default.
+  const handleBack = () => {
+    const from = (location.state as { from?: string } | null)?.from;
+    if (from) navigate(from);
+    else if (location.key !== 'default') navigate(-1);
+    else navigate(isOwner ? '/catches' : '/feed');
+  };
+
   return (
     <div className="mx-auto max-w-2xl">
       <Card>
         <CardContent>
-          <Link to="/catches" className="text-sm text-muted-foreground hover:text-foreground">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="cursor-pointer text-sm text-muted-foreground hover:text-foreground"
+          >
             ← Back
-          </Link>
+          </button>
 
           {item.media.length > 0 && (
             <div className="my-4 flex gap-2 overflow-x-auto">
