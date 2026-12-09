@@ -101,8 +101,14 @@ export function MyCatches() {
         {!isLoading && result && result.items.length === 0 && (
           <Card>
             <CardContent className="text-center text-muted-foreground">
-              <p>You haven't logged a catch yet.</p>
-              <Link to="/catches/new"><Button>Log your first catch</Button></Link>
+              {searchTerm.trim() ? (
+                <p>No catches match your search.</p>
+              ) : (
+                <>
+                  <p>You haven't logged a catch yet.</p>
+                  <Link to="/catches/new"><Button>Log your first catch</Button></Link>
+                </>
+              )}
             </CardContent>
           </Card>
         )}
