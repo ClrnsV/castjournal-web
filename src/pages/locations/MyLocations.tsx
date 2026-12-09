@@ -195,7 +195,7 @@ export function MyLocations() {
                       <FormControl>
                         <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                       </FormControl>
-                      <FormLabel className="!mt-0">Make this location public</FormLabel>
+                      <FormLabel className="mt-0!">Make this location public</FormLabel>
                     </FormItem>
                   )}
                 />
@@ -222,10 +222,13 @@ export function MyLocations() {
             <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <strong className="block break-words">📍 {l.name}</strong>
+                <div className="font-mono text-sm text-muted-foreground">
+                  {l.waterType} · {Number(l.latitude).toFixed(5)}, {Number(l.longitude).toFixed(5)}
+                </div>
                 {l.description && <div className="text-sm text-muted-foreground">{l.description}</div>}
               </div>
-               <div className="flex items-center gap-3 shrink-0">
-+               <span className="text-sm text-muted-foreground whitespace-nowrap">{l.isPublic ? 'Public' : 'Private'}</span>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="text-sm text-muted-foreground whitespace-nowrap">{l.isPublic ? 'Public' : 'Private'}</span>
                 <Button variant="outline" size="sm" onClick={() => startEdit(l)}>Edit</Button>
                 <Button variant="destructive" size="sm" onClick={() => handleDelete(l)}>Delete</Button>
               </div>
