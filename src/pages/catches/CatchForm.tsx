@@ -17,6 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { QuickAddLocationDialog } from '../../components/QuickAddLocationDialog';
+import { X } from 'lucide-react';
 
 const NO_LOCATION = '__none__';
 const ADD_NEW_LOCATION = '__add_new__';
@@ -51,6 +52,12 @@ const emptyValues: CatchFormValues = {
   isPublic: false,
 };
 
+interface PhotoItem {
+  id: string;
+  file: File;
+  previewUrl: string;
+}
+
 export function CatchForm() {
   const { id } = useParams();
   const isEdit = !!id;
@@ -58,7 +65,42 @@ export function CatchForm() {
 
   const [species, setSpecies] = useState<Species[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  // Survive a failed save so a retry doesn't create a duplicate catch
+  // or re-upload photos that already went through.
+  const [createdCatchId, setCreatedCatchId] = useState<string | null>(null);
+  const [uploadedPhotoIds, setUploadedPhotoIds] = useState<Set<string>>(new Set());
+
+  // Every blob URL we create, so they can all be freed when leaving the page
+  const [previewUrls] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    return () => {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [previewUrls]);
+
+  const handlePhotosSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith('image/'));
+    const added = files.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      previewUrls.add(previewUrl);
+      return { id: crypto.randomUUID(), file, previewUrl };
+    });
+    setPhotos((prev) => [...prev, ...added]);
+    // Reset so picking the same file again (e.g. after removing it) still fires onChange
+    e.target.value = '';
+  };
+
+  const removePhoto = (photoId: string) => {
+    setPhotos((prev) => {
+      const target = prev.find((p) => p.id === photoId);
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl);
+        previewUrls.delete(target.previewUrl);
+      }
+      return prev.filter((p) => p.id !== photoId);
+    });
+  };
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   const form = useForm<CatchFormValues>({
@@ -106,16 +148,20 @@ export function CatchForm() {
     };
 
     try {
-      let catchId = id;
-      if (isEdit) {
-        await catchesApi.update(id!, payload);
+      let catchId = id ?? createdCatchId ?? undefined;
+      if (catchId) {
+        // Editing, or retrying after a failed upload: the catch already exists
+        await catchesApi.update(catchId, payload);
       } else {
         const created = await catchesApi.create(payload);
         catchId = created.id;
+        setCreatedCatchId(created.id);
       }
 
       for (const photo of photos) {
-        await catchesApi.uploadMedia(catchId!, photo);
+        if (uploadedPhotoIds.has(photo.id)) continue;
+        await catchesApi.uploadMedia(catchId, photo.file);
+        setUploadedPhotoIds((prev) => new Set(prev).add(photo.id));
       }
 
       navigate(`/catches/${catchId}`, { replace: true, state: { from: '/catches' } });
@@ -318,8 +364,30 @@ export function CatchForm() {
                   type="file"
                   accept="image/*"
                   multiple
-                  onChange={(e) => setPhotos(Array.from(e.target.files ?? []))}
+                  onChange={handlePhotosSelected}
                 />
+
+                {photos.length > 0 && (
+                  <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4" aria-label="Selected photos">
+                    {photos.map((p) => (
+                      <li key={p.id} className="relative aspect-square overflow-hidden rounded-md border">
+                        <img
+                          src={p.previewUrl}
+                          alt={`Preview of ${p.file.name}`}
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removePhoto(p.id)}
+                          aria-label={`Remove ${p.file.name}`}
+                          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </FormItem>
 
               <FormField
@@ -330,7 +398,7 @@ export function CatchForm() {
                     <FormControl>
                       <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                     </FormControl>
-                    <FormLabel className="!mt-0">Make this catch public</FormLabel>
+                    <FormLabel className="mt-0!">Make this catch public</FormLabel>
                   </FormItem>
                 )}
               />
