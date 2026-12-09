@@ -228,6 +228,7 @@ export function MyLocations() {
                 {l.description && <div className="text-sm text-muted-foreground">{l.description}</div>}
               </div>
               <div className="flex items-center gap-3 shrink-0">
+                {/* this is the fix */}
                 <span className="text-sm text-muted-foreground whitespace-nowrap">{l.isPublic ? 'Public' : 'Private'}</span>
                 <Button variant="outline" size="sm" onClick={() => startEdit(l)}>Edit</Button>
                 <Button variant="destructive" size="sm" onClick={() => handleDelete(l)}>Delete</Button>
