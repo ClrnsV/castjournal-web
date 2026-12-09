@@ -32,14 +32,18 @@ export function MyProfile() {
     defaultValues: { fullName: '', bio: '', preferredFishingMethods: '' },
   });
 
+  const resetFormToProfile = (p: Profile) => {
+    form.reset({
+      fullName: p.fullName ?? '',
+      bio: p.bio ?? '',
+      preferredFishingMethods: p.preferredFishingMethods ?? '',
+    });
+  };
+
   useEffect(() => {
     profileApi.getMine().then((p) => {
       setProfile(p);
-      form.reset({
-        fullName: p.fullName ?? '',
-        bio: p.bio ?? '',
-        preferredFishingMethods: p.preferredFishingMethods ?? '',
-      });
+      resetFormToProfile(p);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -48,6 +52,7 @@ export function MyProfile() {
     try {
       const updated = await profileApi.update(values);
       setProfile(updated);
+      resetFormToProfile(updated);
       setIsEditing(false);
     } catch (err) {
       const message =
@@ -127,7 +132,17 @@ export function MyProfile() {
               <p className="font-mono text-sm text-muted-foreground">
                 Member since {new Date(profile.createdAt).toLocaleDateString()}
               </p>
-              <Button size="sm" className="mt-3" onClick={() => setIsEditing(true)}>Edit profile</Button> </>
+              <Button
+                size="sm"
+                className="mt-3"
+                onClick={() => {
+                  resetFormToProfile(profile);
+                  setIsEditing(true);
+                }}
+              >
+                Edit profile
+              </Button>
+            </>
           ) : (
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -170,7 +185,16 @@ export function MyProfile() {
                 )}
 
                 <div className="flex gap-3">
-                  <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>Cancel</Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      resetFormToProfile(profile); // discard unsaved changes and clear errors
+                      setIsEditing(false);
+                    }}
+                  >
+                    Cancel
+                  </Button>
                   <Button type="submit" disabled={form.formState.isSubmitting} className="flex-1">Save</Button>
                 </div>
               </form>
