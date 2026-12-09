@@ -7,10 +7,20 @@ import { CatchRowSkeleton } from '../../components/CatchRowSkeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+type SortOption = 'newest' | 'heaviest' | 'longest';
+
+const SORT_OPTIONS: { value: SortOption; label: string; sortBy: 'catchdate' | 'weight' | 'length' }[] = [
+  { value: 'newest', label: 'Newest', sortBy: 'catchdate' },
+  { value: 'heaviest', label: 'Heaviest', sortBy: 'weight' },
+  { value: 'longest', label: 'Longest', sortBy: 'length' },
+];
 
 export function MyCatches() {
   const [result, setResult] = useState<PagedResult<Catch> | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [sort, setSort] = useState<SortOption>('newest');
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,8 +30,16 @@ export function MyCatches() {
 
     async function loadCatches() {
       setIsLoading(true);
+      setError(null);
       try {
-        const res = await catchesApi.search({ searchTerm: searchTerm || undefined, page, pageSize: 10 });
+        const sortBy = SORT_OPTIONS.find((o) => o.value === sort)!.sortBy;
+        const res = await catchesApi.search({
+          searchTerm: searchTerm || undefined,
+          sortBy,
+          sortDescending: true,
+          page,
+          pageSize: 10,
+        });
         if (!cancelled) setResult(res);
       } catch {
         if (!cancelled) setError('Could not load your catches.');
@@ -32,7 +50,7 @@ export function MyCatches() {
 
     loadCatches();
     return () => { cancelled = true; };
-  }, [searchTerm, page]);
+  }, [searchTerm, sort, page]);
 
   return (
     <div>
@@ -40,13 +58,33 @@ export function MyCatches() {
         title="My Catches"
         action={<Link to="/catches/new"><Button>+ Log a catch</Button></Link>}
       >
-        <Input
-          type="search"
-          placeholder="Search notes, gear, species..."
-          value={searchTerm}
-          onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
-          className="mt-4"
-        />
+        <div className="mt-4 flex items-center gap-3">
+          <Input
+            type="search"
+            placeholder="Search notes, gear, species..."
+            value={searchTerm}
+            onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+            className="flex-1"
+          />
+          <Select
+            items={SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+            value={sort}
+            onValueChange={(v) => {
+              if (!v) return;
+              setSort(v as SortOption);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger aria-label="Sort catches" className="w-32 shrink-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </PageHeader>
 
       <div className="pt-6">
