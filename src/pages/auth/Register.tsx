@@ -7,11 +7,15 @@ import { CastDivider } from '../../components/CastDivider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { PasswordInput } from '@/components/ui/password-input';
 
+
+// Keep the hint and the validation rules together so they can't drift apart,
+// and keep both in sync with the Identity password options on the backend.
+const PASSWORD_HINT = 'At least 8 characters, with an uppercase letter, a number and a symbol';
 
 const registerSchema = z.object({
   fullName: z.string().min(1, 'Full name is required'),
@@ -20,7 +24,12 @@ const registerSchema = z.object({
     .min(3, 'Username must be at least 3 characters')
     .max(30, 'Username must be 30 characters or fewer'),
   email: z.string().min(1, 'Email is required').email('Enter a valid email'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .regex(/[A-Z]/, 'Password must include an uppercase letter')
+    .regex(/[0-9]/, 'Password must include a number')
+    .regex(/[^A-Za-z0-9]/, 'Password must include a symbol'),
 });
 
 type RegisterValues = z.infer<typeof registerSchema>;
@@ -108,9 +117,10 @@ export function Register() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Password</FormLabel>
-                  <FormControl>
-                    <PasswordInput autoComplete="new-password" {...field} />
-                  </FormControl>
+                    <FormControl>
+                      <PasswordInput autoComplete="new-password" {...field} />
+                    </FormControl>
+                    <FormDescription>{PASSWORD_HINT}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
