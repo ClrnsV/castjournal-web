@@ -118,7 +118,7 @@ export function CatchForm() {
         await catchesApi.uploadMedia(catchId!, photo);
       }
 
-      navigate(`/catches/${catchId}`);
+      navigate(`/catches/${catchId}`, { replace: true, state: { from: '/catches' } });
     } catch (err) {
       const message =
         err && typeof err === 'object' && 'message' in err
