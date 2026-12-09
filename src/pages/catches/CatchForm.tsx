@@ -22,10 +22,24 @@ import { X } from 'lucide-react';
 const NO_LOCATION = '__none__';
 const ADD_NEW_LOCATION = '__add_new__';
 
+// Today's date as YYYY-MM-DD in the user's own timezone. toISOString() would give
+// the UTC date, which can be a day off from the user's calendar.
+function todayLocal(): string {
+  const d = new Date();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
 const catchFormSchema = z.object({
   speciesId: z.string().min(1, 'Species is required'),
   locationId: z.string(),
-  catchDate: z.string().min(1, 'Date is required'),
+  catchDate: z
+    .string()
+    .min(1, 'Date is required')
+    // Evaluated on each validation (not once at load) so it stays correct if the tab is left open past midnight.
+    // YYYY-MM-DD strings compare correctly as plain strings.
+    .refine((v) => v <= todayLocal(), "Catch date can't be in the future."),
   weight: z.string(),
   length: z.string(),
   gearUsed: z.string(),
@@ -41,7 +55,7 @@ type CatchFormValues = z.infer<typeof catchFormSchema>;
 const emptyValues: CatchFormValues = {
   speciesId: '',
   locationId: '',
-  catchDate: new Date().toISOString().slice(0, 10),
+  catchDate: todayLocal(),
   weight: '',
   length: '',
   gearUsed: '',
@@ -266,7 +280,7 @@ export function CatchForm() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Date</FormLabel>
-                    <FormControl><Input type="date" {...field} /></FormControl>
+                    <FormControl><Input type="date" max={todayLocal()} {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
