@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { toast } from 'sonner';
 import { commentsApi } from '../api/comments';
 import type { Comment } from '../types/comment';
@@ -91,7 +91,7 @@ function CommentRow({
             </div>
           </div>
         ) : (
-          <p className="mt-0.5 text-sm">{comment.content}</p>
+          <p className="mt-0.5 text-sm whitespace-pre-wrap break-words">{comment.content}</p>
         )}
 
         {comment.isOwnedByCurrentUser && !isEditing && (
@@ -170,6 +170,14 @@ export function CommentSection({
     }
   };
 
+  // Enter posts the comment; Shift+Enter falls through to the default (new line).
+  // Ignored while an IME is composing (e.g. confirming a character with Enter).
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    void submit();
+  };
+
   const handleUpdated = (updated: Comment) => {
     setComments((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
   };
@@ -189,7 +197,8 @@ export function CommentSection({
         <Textarea
           value={newComment}
           onChange={(e) => setNewComment(e.target.value)}
-          placeholder="Add a comment..."
+          onKeyDown={handleKeyDown}
+          placeholder="Add a comment... (Enter to post, Shift+Enter for a new line)"
           rows={2}
           className="text-sm"
         />
